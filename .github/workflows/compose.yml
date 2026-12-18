@@ -1,0 +1,23 @@
+name: compose
+on:
+  push:
+    branches: [main]
+    paths: [screen.json, compose.mjs, 'assets/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: compose
+  cancel-in-progress: false
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node compose.mjs
+      - run: |
+          if git diff --quiet; then echo "nothing to commit"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Compose data file"
+          git push

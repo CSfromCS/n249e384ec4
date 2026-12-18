@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "values": {
+    "thing": "Pick 3 family gifts",
+    "next": "Weekend is free",
+    "gym": "Push: bench, incline, press",
+    "note": "1 week to Christmas"
+  },
+  "card": {
+    "margin": 8,
+    "items": [
+      { "area": "tl", "label": "TODAY", "text": "{{thing}}", "align": "center", "valign": "middle" },
+      { "area": "tr", "label": "NEXT", "text": "{{next}}", "align": "center", "valign": "middle" },
+      { "area": "bl", "label": "GYM", "text": "{{gym}}", "align": "center", "valign": "middle" },
+      { "area": "br", "label": "NOTE", "text": "{{note}}", "align": "center", "valign": "middle" }
+    ]
+  }
+}
