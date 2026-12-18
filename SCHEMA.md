@@ -20,10 +20,9 @@ Two views: **card** 352 x 288 (the Dashboard tile) and **expanded** 576 x 288.
 Text is the glasses font, size 20, on 10 rows (row 0 to 9), 28 px apart, starting 4 px from the top.
 A space is 5 px, so horizontal placement is accurate to about 3 px.
 
-Behind the scenes each view has 5 two-row text bands, 2 right-half boxes, one free text box and
-4 picture slots of 100 x 100 px. Picture slots sit in each quarter, one row below its top:
-card x 38 / 214, expanded x 94 / 382, y 32 (top quarters) and 172 (bottom quarters).
-Avoid putting text under a picture you use.
+Behind the scenes each view has 5 full-width text bands of 2 rows each, and nothing else.
+Boxes never overlap and there are no picture slots: overlapping boxes and pictures drew black
+blocks over the text on the glasses. Everything, including lines and bars, is text.
 
 ## screen.json
 
@@ -68,13 +67,14 @@ Either `area` or explicit numbers, or both (numbers override the area):
 | `hline` | a line across `w` on `row`; `style` light/heavy |
 | `vline` | a line down `rows` at `x`; `style` light/heavy |
 | `bar` | progress bar on `row` across `w`; `value` 0-1 (or `{{name}}`); `style` line/block |
-| `image` | `slot` 1-4 and either `src` (a PNG in this repo, ideally 100 x 100) or `pixels`: rows of characters, `#` full, `.`/space off, `0`-`f` brightness; optional `scale` and `at` [x, y] |
-| `free` | `text` put in the full-view box as is; the glasses wrap it. Only one per view |
+| `free` | same as a `text` item on the `full` area |
+
+Pictures are not supported; an `image` item is an error.
 
 Usable symbols include `─ ━ │ ┃ ┌ ┐ └ ┘ ╭ ╮ ╰ ╯ ├ ┤ ┬ ┴ ┼ █ ▁-▇ ● ○ ■ □ ▲ ▶ ◆ ★ ♥ • … →`.
 The composer warns about any character the glasses font lacks.
 
 ## Output keys
 
-`c` = card, `e` = expanded: `b1`-`b5` bands, `r1`-`r2` right boxes, `f` free box, `i1`-`i4`
-pictures (base64 PNG, empty = nothing). Plus the legacy values and `_schema`.
+`c` = card, `e` = expanded: `b1`-`b5` bands. `r1`, `r2`, `f` and `i1`-`i4` are always empty
+(they blank boxes that app 1.0.0 had). Plus the legacy values and `_schema`.
