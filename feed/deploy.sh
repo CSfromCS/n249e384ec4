@@ -13,12 +13,14 @@ mkdir -p "$D"
 [ -f "$D/plan.json" ] || echo '{"values":{},"events":[]}' > "$D/plan.json"
 install -m 644 server.mjs "$D/server.mjs"
 if [ -z "${G2_TOKEN:-}" ] && [ -f "$D/env" ]; then G2_TOKEN=$(sed -n 's/^G2_TOKEN=//p' "$D/env"); fi
+if [ -z "${G2_TOKEN_SHA256:-}" ] && [ -f "$D/env" ]; then G2_TOKEN_SHA256=$(sed -n 's/^G2_TOKEN_SHA256=//p' "$D/env"); fi
 [ -n "${G2_TOKEN:-}" ] || G2_TOKEN=$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40)
 umask 077; cat > "$D/env" <<E
 G2_REPO_DIR=$D/layout
 G2_PLAN_FILE=$D/plan.json
 G2_TOKEN=$G2_TOKEN
 G2_PORT=8790
+${G2_TOKEN_SHA256:+G2_TOKEN_SHA256=$G2_TOKEN_SHA256}
 E
 mkdir -p ~/.config/systemd/user
 cat > ~/.config/systemd/user/g2-feed.service <<E

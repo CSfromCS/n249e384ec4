@@ -10,6 +10,7 @@
 //   G2_PLAN_FILE   private day plan JSON (see README)                                    required
 //   G2_PLAN_REPO   optional clone holding the plan; pulled every 5 min
 //   G2_TOKEN       secret key: /g2/feed.json?key=<key> (or /g2/<key>.json)                 required in serve mode
+//   G2_TOKEN_SHA256 optional sha256 hex of a second key accepted the same way
 //   G2_PORT        default 8790, bound to 127.0.0.1 (Caddy in front)
 //   G2_MODE        serve (default) | push (commit the data file to the public repo instead)
 //   G2_LAT/G2_LON  weather location, default Melbourne CBD
@@ -28,6 +29,9 @@ const REPO = env.G2_REPO_DIR
 const PLAN_FILE = env.G2_PLAN_FILE
 const PLAN_REPO = env.G2_PLAN_REPO || ''
 const TOKEN = env.G2_TOKEN || ''
+// Optional: SHA-256 (hex) of a second key. Lets a key that lives only in the glasses app work
+// without the key itself ever being stored or sent here.
+const TOKEN_SHA256 = (env.G2_TOKEN_SHA256 || '').toLowerCase()
 const PORT = Number(env.G2_PORT || 8790)
 const MODE = env.G2_MODE || 'serve'
 const LAT = env.G2_LAT || '-37.8136', LON = env.G2_LON || '144.9631'
@@ -203,14 +207,23 @@ async function push(out) {
 
 // ---------- http ----------
 if (MODE === 'serve') {
-  const route = `/g2/${TOKEN}.json`
   const tokenBuf = Buffer.from(TOKEN)
-  const keyOk = (k) => { const b = Buffer.from(String(k || '')); return b.length === tokenBuf.length && crypto.timingSafeEqual(b, tokenBuf) }
+  const hashBuf = /^[0-9a-f]{64}$/.test(TOKEN_SHA256) ? Buffer.from(TOKEN_SHA256, 'hex') : null
+  const keyOk = (k) => {
+    k = String(k || '')
+    if (!/^[A-Za-z0-9]{24,128}$/.test(k)) return false
+    const b = Buffer.from(k)
+    if (b.length === tokenBuf.length && crypto.timingSafeEqual(b, tokenBuf)) return true
+    if (hashBuf) return crypto.timingSafeEqual(crypto.createHash('sha256').update(k).digest(), hashBuf)
+    return false
+  }
   http.createServer((req, res) => {
     const u = new URL(req.url || '/', 'http://x')
     const url = u.pathname
     // Two ways in: the key in the path, or /g2/feed.json?key=<key> (the glasses app's setting).
-    const allowed = req.method === 'GET' && (url === route || (url === '/g2/feed.json' && keyOk(u.searchParams.get('key'))))
+    const pathKey = url.match(/^\/g2\/([A-Za-z0-9]+)\.json$/)?.[1]
+    const allowed = req.method === 'GET' && (
+      (url === '/g2/feed.json' && keyOk(u.searchParams.get('key'))) || (pathKey && pathKey !== 'feed' && keyOk(pathKey)))
     if (allowed && current) {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
       return res.end(current)
