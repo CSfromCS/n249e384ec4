@@ -112,6 +112,34 @@ async function pullRepos() {
   }
 }
 
+
+// ---------- flexible layout ----------
+// The feed decides how many boxes to draw: 1 box fills the screen, 2 stack, 3 = one wide on top
+// and two below, 4 = quarters. A box is { label?, text } where text may use {{value}} names.
+// Boxes whose text comes out empty are skipped.
+const AREAS = { 1: ['full'], 2: ['top', 'bottom'], 3: ['top', 'bl', 'br'], 4: ['tl', 'tr', 'bl', 'br'] }
+const fillT = (s, v) => String(s ?? '').replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, k) => (v[k] ?? '').toString())
+export function boxesToItems(boxes, values) {
+  const shown = (boxes || [])
+    .filter((b) => b && fillT(b.text, values).trim())
+    .slice(0, 4)
+  if (!shown.length) return [{ area: 'full', text: values.time ? `${values.time}` : 'Nothing right now', align: 'center', valign: 'middle' }]
+  return shown.map((b, i) => ({
+    area: AREAS[shown.length][i],
+    ...(b.label ? { label: String(b.label).toUpperCase() } : {}),
+    text: String(b.text),
+    align: b.align || 'center',
+    valign: 'middle',
+  }))
+}
+// Default boxes when the plan names none: the four planned values, empty ones dropped.
+const DEFAULT_BOXES = [
+  { label: 'Today', text: '{{thing}}' },
+  { label: 'Next', text: '{{next}}' },
+  { label: 'Gym', text: '{{gym}}' },
+  { label: 'Note', text: '{{note}}' },
+]
+
 // ---------- compose ----------
 let current = null // last good JSON string
 let lastPushed = ''
@@ -120,8 +148,9 @@ const readJSON = (f) => JSON.parse(fs.readFileSync(f, 'utf8'))
 
 export function buildValues(screenValues, plan, now, weatherText) {
   const pv = plan?.values || {}
-  const v = { ...screenValues, ...pv }
-  v.next = nextEvent(plan?.events, now, pv.next || 'Day is free')
+  const v = { ...pv }
+  // No events list at all: leave next empty so its box is skipped. An empty list means a free day.
+  v.next = nextEvent(plan?.events, now, pv.next ?? (Array.isArray(plan?.events) ? 'Day is free' : ''))
   const noteParts = [pv.note, weatherText].filter(Boolean)
   if (noteParts.length) v.note = noteParts.join('\n')
   v.time = fmtTime(now)
@@ -134,7 +163,14 @@ async function tick() {
   let screen, plan = {}
   try { screen = readJSON(path.join(REPO, 'screen.json')) } catch (e) { log('screen.json unreadable:', e.message); return }
   try { plan = readJSON(PLAN_FILE) } catch (e) { log('plan unreadable:', e.message) }
-  const spec = { ...screen, values: buildValues(screen.values || {}, plan, new Date(), weather.text) }
+  const values = buildValues(screen.values || {}, plan, new Date(), weather.text)
+  // Layout: plan.screen (a whole screen.json) > plan.boxes > screen.json "boxes" > default boxes.
+  let spec
+  if (plan.screen && typeof plan.screen === 'object') spec = { ...plan.screen, values: { ...values, ...(plan.screen.values || {}) } }
+  else {
+    const boxes = Array.isArray(plan.boxes) ? plan.boxes : Array.isArray(screen.boxes) ? screen.boxes : DEFAULT_BOXES
+    spec = { schema: 1, values, card: { margin: 8, items: boxesToItems(boxes, values) } }
+  }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'g2-'))
   const specF = path.join(tmp, 'screen.json'), outF = path.join(tmp, 'out.json')
   try {

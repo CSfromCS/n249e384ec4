@@ -13,20 +13,35 @@ Keeps the One Thing glasses widget current. Every minute it:
 
 If anything fails it keeps serving the last good screen.
 
-## plan.json (written by a Claude routine a few times a day)
+## plan.json: the whole screen in one file
+
+Written by Claude (a routine, later an MCP tool). Everything is optional.
 
 ```json
 {
-  "updated": "2026-12-20T07:41:00+11:00",
   "values": { "thing": "Buy gifts at the mall", "gym": "Pull, lighter", "note": "5 days to Christmas" },
   "events": [
     { "start": "2026-12-20T17:30:00+11:00", "end": "2026-12-20T18:30:00+11:00", "label": "Call with Mum" }
+  ],
+  "boxes": [
+    { "label": "Today", "text": "{{thing}}" },
+    { "label": "Next", "text": "{{next}}" }
   ]
 }
 ```
 
-Events: today and tomorrow, ISO times with offsets, short labels. All-day events: set `"allDay": true`
-(skipped for the countdown). `values` overrides anything in screen.json's values.
+- `boxes`: 1 to 4 boxes, drawn to fill the screen. 1 = full screen, 2 = stacked, 3 = one wide on
+  top and two below, 4 = quarters. Each box has optional `label` (shown in capitals) and `text`.
+  `text` can use `{{name}}` for any value. A box whose text comes out empty is skipped, so the
+  layout shrinks by itself. Without `boxes`, the default is Today / Next / Gym / Note.
+- `values`: words for `{{name}}`. Built-in live values: `{{next}}` (next event with countdown),
+  `{{weather}}` ("21° · rain by 7pm"), `{{time}}`. `{{note}}` gets the weather added on a new line.
+- `events`: today and tomorrow, ISO times with offsets, short labels. `"allDay": true` events are
+  skipped. No `events` key: the Next box is skipped. An empty list: "Day is free".
+- `screen`: for full control, a whole screen.json (see SCHEMA.md in the layout repo); replaces `boxes`.
+
+Text sizes: the glasses font is size 20; a quarter fits about 3 lines of 16 characters, a full screen
+about 9 lines of 30. Longer text ends in "...".
 
 ## Run on the VPS
 

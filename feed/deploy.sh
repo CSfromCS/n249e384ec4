@@ -34,7 +34,7 @@ RestartSec=10
 WantedBy=default.target
 E
 systemctl --user daemon-reload
-systemctl --user enable --now g2-feed.service
+systemctl --user enable g2-feed.service && systemctl --user restart g2-feed.service
 sleep 5; curl -fsS 127.0.0.1:8790/healthz; echo
 
 # Caddy: add the /g2 route inside the existing site block, before the catch-all handle.
